@@ -7,28 +7,44 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewDownloadArea = document.getElementById('view-download-area');
     const tabButtons = document.querySelectorAll('.quiz-tab-btn');
 
-    // プレイヤーUI要素
+    // カード・画面エリア
+    const startCard = document.getElementById('start-card');
+    const playWrapper = document.getElementById('play-wrapper');
+    const resultCard = document.getElementById('result-card');
+
+    // スタート設定要素
+    const availableCountEl = document.getElementById('available-count');
+    const presetButtons = document.querySelectorAll('.preset-btn');
+    const customCountInput = document.getElementById('custom-count-input');
+    const toggleShuffle = document.getElementById('toggle-shuffle');
+    const toggleTts = document.getElementById('toggle-tts');
+    const btnStartQuiz = document.getElementById('btn-start-quiz');
+
+    // プレイ画面要素
     const currentNumEl = document.getElementById('current-num');
     const totalNumEl = document.getElementById('total-num');
     const correctCountEl = document.getElementById('correct-count');
     const accuracyRateEl = document.getElementById('accuracy-rate');
-    const toggleTts = document.getElementById('toggle-tts');
-    const toggleShuffle = document.getElementById('toggle-shuffle');
-    const btnReset = document.getElementById('btn-reset');
+    const playToggleTts = document.getElementById('play-toggle-tts');
+    const btnBackToSetup = document.getElementById('btn-back-to-setup');
 
-    const playerCard = document.querySelector('.player-card:not(.result-card)');
-    const resultCard = document.getElementById('result-card');
     const questionIdBadge = document.getElementById('question-id-badge');
     const btnReplayTts = document.getElementById('btn-replay-tts');
     const typewriterQuestionEl = document.getElementById('typewriter-question');
 
+    // 3段階フェーズ要素
     const phaseReading = document.getElementById('phase-reading');
+    const phaseThinking = document.getElementById('phase-thinking');
     const phaseAnswering = document.getElementById('phase-answering');
     const btnBuzz = document.getElementById('btn-buzz');
+    const btnReveal = document.getElementById('btn-reveal');
     const playerAnswerText = document.getElementById('player-answer-text');
     const btnCorrect = document.getElementById('btn-correct');
     const btnIncorrect = document.getElementById('btn-incorrect');
-    const btnRestart = document.getElementById('btn-restart');
+
+    // 結果画面ボタン
+    const btnRetrySame = document.getElementById('btn-retry-same');
+    const btnResultToSetup = document.getElementById('btn-result-to-setup');
 
     // 状態管理変数
     let currentMode = 'solve';
@@ -38,18 +54,18 @@ document.addEventListener('DOMContentLoaded', () => {
     let answeredCount = 0;
     let correctCount = 0;
     let typingTimer = null;
-    const CHAR_INTERVAL_MS = 75; // 1文字あたりの表示速度(ミリ秒)
+    const CHAR_INTERVAL_MS = 75;
 
-    // --- 音声読み上げ機能 (Web Speech API) ---
+    // --- 音声読み上げ機能 ---
     function speakText(text) {
         if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel(); // 前の音声を停止
+        window.speechSynthesis.cancel();
 
-        if (!toggleTts.checked || currentMode !== 'solve') return;
+        if (!playToggleTts.checked || currentMode !== 'solve') return;
 
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'ja-JP';
-        utterance.rate = 1.15; // クイズ読み上げ向けに少しテンポアップ
+        utterance.rate = 1.15;
         utterance.pitch = 1.0;
         window.speechSynthesis.speak(utterance);
     }
@@ -67,39 +83,104 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error('データの読み込みに失敗しました');
             const data = await response.json();
 
-            // 問題文が空のデータ(85〜100など)を除外
-            rawQuizData = data.filter(item => item.question && item.question.trim() !== '');
-            startNewSession();
+            // 問題と答えが両方入っている有効データのみ抽出
+            rawQuizData = data.filter(item =>
+                item.question && item.question.trim() !== '' &&
+                item.answer && item.answer.trim() !== ''
+            );
+
+            availableCountEl.textContent = rawQuizData.length;
+            customCountInput.max = rawQuizData.length;
+            if (parseInt(customCountInput.value, 10) > rawQuizData.length) {
+                customCountInput.value = rawQuizData.length;
+            }
+
+            showSetupScreen();
         } catch (error) {
             console.error(error);
-            typewriterQuestionEl.textContent = 'クイズデータの読み込み中にエラーが発生しました。';
+            alert('クイズデータの読み込み中にエラーが発生しました。');
         }
     }
 
-    // --- セッション開始・リセット ---
-    function startNewSession() {
+    // --- 画面遷移: 設定画面を表示 ---
+    function showSetupScreen() {
+        stopTyping();
+        stopSpeech();
+        startCard.style.display = 'flex';
+        playWrapper.style.display = 'none';
+        resultCard.style.display = 'none';
+    }
+
+    // --- プリセットボタンと数値入力の連動 ---
+    presetButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            presetButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const val = btn.getAttribute('data-count');
+            if (val === 'all') {
+                customCountInput.value = rawQuizData.length;
+            } else {
+                const num = Math.min(parseInt(val, 10), rawQuizData.length);
+                customCountInput.value = num;
+            }
+        });
+    });
+
+    customCountInput.addEventListener('input', () => {
+        presetButtons.forEach(b => b.classList.remove('active'));
+    });
+
+    // スタート画面とプレイ画面の読み上げ設定を同期
+    toggleTts.addEventListener('change', () => {
+        playToggleTts.checked = toggleTts.checked;
+    });
+    playToggleTts.addEventListener('change', () => {
+        toggleTts.checked = playToggleTts.checked;
+        if (!playToggleTts.checked) {
+            stopSpeech();
+        } else if (phaseReading.style.display !== 'none' && activeQuestions[currentIndex]) {
+            speakText(activeQuestions[currentIndex].question);
+        }
+    });
+
+    // --- クイズ開始処理 ---
+    function startQuizSession() {
+        if (rawQuizData.length === 0) return;
+
         stopTyping();
         stopSpeech();
 
-        activeQuestions = [...rawQuizData];
+        // 出題数の決定
+        let requestedCount = parseInt(customCountInput.value, 10);
+        if (isNaN(requestedCount) || requestedCount < 1) requestedCount = 1;
+        if (requestedCount > rawQuizData.length) requestedCount = rawQuizData.length;
+
+        // ランダムシャッフル（デフォルトON）
+        let pool = [...rawQuizData];
         if (toggleShuffle.checked) {
-            for (let i = activeQuestions.length - 1; i > 0; i--) {
+            for (let i = pool.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                [activeQuestions[i], activeQuestions[j]] = [activeQuestions[j], activeQuestions[i]];
+                [pool[i], pool[j]] = [pool[j], pool[i]];
             }
         }
+
+        // 指定された問題数だけ切り出す
+        activeQuestions = pool.slice(0, requestedCount);
 
         currentIndex = 0;
         answeredCount = 0;
         correctCount = 0;
         updateStatsUI();
 
+        startCard.style.display = 'none';
         resultCard.style.display = 'none';
-        playerCard.style.display = 'flex';
+        playWrapper.style.display = 'flex';
+
         showQuestion(currentIndex);
     }
 
-    // --- 問題表示（1文字ずつタイプライター演出） ---
+    // --- 問題表示（フェーズ1: 出題中） ---
     function showQuestion(index) {
         stopTyping();
         stopSpeech();
@@ -114,16 +195,16 @@ document.addEventListener('DOMContentLoaded', () => {
         totalNumEl.textContent = activeQuestions.length;
         questionIdBadge.textContent = `Q${item.id}`;
 
-        // フェーズを「出題中」にリセット
+        // フェーズ1のみ表示
         phaseReading.style.display = 'block';
+        phaseThinking.style.display = 'none';
         phaseAnswering.style.display = 'none';
+
         typewriterQuestionEl.textContent = '';
         typewriterQuestionEl.classList.add('typing');
 
-        // 音声読み上げ開始
         speakText(item.question);
 
-        // 1文字ずつ表示
         const chars = Array.from(item.question);
         let charIdx = 0;
 
@@ -145,21 +226,29 @@ document.addEventListener('DOMContentLoaded', () => {
         typewriterQuestionEl.classList.remove('typing');
     }
 
-    // --- 「わかった！（答えを見る）」押下時 ---
+    // --- フェーズ1 → フェーズ2：「分かった！」押下時（猶予タイム） ---
     btnBuzz.addEventListener('click', () => {
-        const item = activeQuestions[currentIndex];
         stopTyping();
         stopSpeech();
 
-        // 途中で止めた場合も、答え合わせ時に問題文の全文を表示する
+        // 問題文は途中まで表示されたままストップし、「答えを表示」ボタンを出す
+        phaseReading.style.display = 'none';
+        phaseThinking.style.display = 'block';
+    });
+
+    // --- フェーズ2 → フェーズ3：「答えを表示」押下時 ---
+    btnReveal.addEventListener('click', () => {
+        const item = activeQuestions[currentIndex];
+
+        // ここで残りの問題文を全文表示し、答えと○×ボタンを出す
         typewriterQuestionEl.textContent = item.question;
         playerAnswerText.textContent = item.answer;
 
-        phaseReading.style.display = 'none';
+        phaseThinking.style.display = 'none';
         phaseAnswering.style.display = 'block';
     });
 
-    // --- 正解・不正解の判定 ---
+    // --- フェーズ3：正解・不正解の選択 ---
     function handleJudge(isCorrect) {
         answeredCount++;
         if (isCorrect) {
@@ -174,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnCorrect.addEventListener('click', () => handleJudge(true));
     btnIncorrect.addEventListener('click', () => handleJudge(false));
 
-    // --- ステータス・正答率の更新 ---
+    // --- ステータス更新 ---
     function updateStatsUI() {
         correctCountEl.textContent = correctCount;
         const rate = answeredCount === 0 ? 0 : (correctCount / answeredCount) * 100;
@@ -185,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function showFinalResult() {
         stopTyping();
         stopSpeech();
-        playerCard.style.display = 'none';
+        playWrapper.style.display = 'none';
         resultCard.style.display = 'flex';
 
         const rate = answeredCount === 0 ? 0 : (correctCount / answeredCount) * 100;
@@ -194,24 +283,17 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('final-accuracy').textContent = `${rate.toFixed(1)}%`;
     }
 
-    // --- イベントリスナー ---
+    // --- ボタンイベント登録 ---
+    btnStartQuiz.addEventListener('click', startQuizSession);
+    btnRetrySame.addEventListener('click', startQuizSession);
+    btnBackToSetup.addEventListener('click', showSetupScreen);
+    btnResultToSetup.addEventListener('click', showSetupScreen);
+
     btnReplayTts.addEventListener('click', () => {
         if (activeQuestions[currentIndex]) {
             speakText(activeQuestions[currentIndex].question);
         }
     });
-
-    toggleTts.addEventListener('change', () => {
-        if (!toggleTts.checked) {
-            stopSpeech();
-        } else if (phaseReading.style.display !== 'none' && activeQuestions[currentIndex]) {
-            speakText(activeQuestions[currentIndex].question);
-        }
-    });
-
-    toggleShuffle.addEventListener('change', startNewSession);
-    btnReset.addEventListener('click', startNewSession);
-    btnRestart.addEventListener('click', startNewSession);
 
     // タブ切り替え
     tabButtons.forEach(button => {

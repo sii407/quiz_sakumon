@@ -144,7 +144,7 @@ header h1 {
     box-shadow: 0 4px 12px rgba(0, 188, 212, 0.3);
 }
 
-/* --- クイズプレイヤー用スタイル --- */
+/* --- クイズプレイヤー全体 --- */
 .quiz-player {
     width: 100%;
     max-width: 680px;
@@ -154,6 +154,119 @@ header h1 {
     margin-top: 10px;
 }
 
+#play-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.player-card {
+    background: #ffffff;
+    border: 1px solid #eaedf1;
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* --- スタート設定画面 --- */
+.start-card {
+    text-align: center;
+    align-items: center;
+}
+
+.start-card h2 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 1.4rem;
+}
+
+.start-desc {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.setting-group {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #f8fafc;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-sizing: border-box;
+}
+
+.setting-label {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #334155;
+}
+
+.count-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.preset-btn {
+    padding: 8px 14px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.preset-btn:hover {
+    border-color: #00BCD4;
+    color: #00BCD4;
+}
+
+.preset-btn.active {
+    background: #00BCD4;
+    color: #ffffff;
+    border-color: #00BCD4;
+}
+
+.custom-count-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: #475569;
+    margin-top: 4px;
+}
+
+.custom-count-box input {
+    width: 72px;
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    color: #1e293b;
+}
+
+.options-row {
+    flex-direction: row;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+/* --- ステータスバー --- */
 .player-status-bar {
     background: #ffffff;
     border: 1px solid #eaedf1;
@@ -188,10 +301,11 @@ header h1 {
 .option-toggle {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     cursor: pointer;
-    font-size: 0.85rem;
-    color: #475569;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #334155;
     user-select: none;
 }
 
@@ -199,9 +313,10 @@ header h1 {
     background: #f1f5f9;
     border: 1px solid #cbd5e1;
     color: #475569;
-    padding: 4px 10px;
+    padding: 5px 12px;
     border-radius: 6px;
     font-size: 0.8rem;
+    font-weight: 700;
     cursor: pointer;
     transition: all 0.2s;
 }
@@ -210,18 +325,7 @@ header h1 {
     background: #e2e8f0;
 }
 
-.player-card {
-    background: #ffffff;
-    border: 1px solid #eaedf1;
-    border-radius: 16px;
-    padding: 28px 24px;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
+/* --- 問題表示 --- */
 .question-header {
     display: flex;
     justify-content: space-between;
@@ -264,7 +368,6 @@ header h1 {
     letter-spacing: 0.03em;
 }
 
-/* 点滅カーソル演出 */
 .player-question.typing::after {
     content: "▌";
     color: #00BCD4;
@@ -277,6 +380,7 @@ header h1 {
     50% { opacity: 0; }
 }
 
+/* --- 操作ボタン・フェーズ切り替え --- */
 .action-area {
     border-top: 1px solid #f1f5f9;
     padding-top: 20px;
@@ -302,6 +406,46 @@ header h1 {
     background: #00acc1;
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 188, 212, 0.45);
+}
+
+.secondary-btn {
+    background: #ffffff;
+    color: #00BCD4;
+    border: 2px solid #00BCD4;
+    padding: 12px 24px;
+    font-size: 1rem;
+    font-weight: 700;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+    max-width: 340px;
+}
+
+.secondary-btn:hover {
+    background: #e0f7fa;
+}
+
+/* 猶予（シンキングタイム）中のスタイル */
+.thinking-badge {
+    display: inline-block;
+    background: #fef3c7;
+    color: #b45309;
+    font-weight: 700;
+    font-size: 0.88rem;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin: 0 0 14px 0;
+}
+
+.reveal-btn {
+    background: #f59e0b;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+
+.reveal-btn:hover {
+    background: #d97706;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.45);
 }
 
 .revealed-answer {
@@ -371,6 +515,7 @@ header h1 {
     transform: translateY(-1px);
 }
 
+/* --- 結果画面 --- */
 .result-card {
     text-align: center;
     align-items: center;
@@ -389,6 +534,14 @@ header h1 {
 .final-rate strong {
     font-size: 2rem;
     color: #00BCD4;
+}
+
+.result-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    align-items: center;
 }
 
 footer {
