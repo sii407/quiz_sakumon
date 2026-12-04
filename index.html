@@ -2,6 +2,7 @@
 <html lang="ja">
     <head>
         <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link rel="stylesheet" href="style.css">
         <script src="script.js" defer></script>
         <title>sii407作問クイズ</title>
@@ -25,7 +26,69 @@
         </div>
 
         <div class="quiz-container">
-            <div id="quiz-list"></div>
+            <!-- 解くモード：クイズプレイヤー -->
+            <div id="quiz-player-area" class="quiz-player">
+                <!-- ステータスバー -->
+                <div class="player-status-bar">
+                    <div class="stats">
+                        <span>問題: <strong id="current-num">1</strong> / <strong id="total-num">84</strong></span>
+                        <span>正解: <strong id="correct-count">0</strong></span>
+                        <span>正答率: <strong id="accuracy-rate">0.0%</strong></span>
+                    </div>
+                    <div class="player-options">
+                        <label class="option-toggle">
+                            <input type="checkbox" id="toggle-tts" checked>
+                            <span>🔊 読み上げ</span>
+                        </label>
+                        <label class="option-toggle">
+                            <input type="checkbox" id="toggle-shuffle">
+                            <span>🔀 ランダム</span>
+                        </label>
+                        <button id="btn-reset" class="small-btn" title="最初からやり直す">リセット</button>
+                    </div>
+                </div>
+
+                <!-- 問題表示カード -->
+                <div class="player-card">
+                    <div class="question-header">
+                        <span id="question-id-badge" class="id-badge">Q1</span>
+                        <button id="btn-replay-tts" class="icon-btn" title="もう一度読み上げる">🔊 再生</button>
+                    </div>
+                    
+                    <p id="typewriter-question" class="player-question">読み込み中...</p>
+
+                    <!-- 操作エリア（フェーズごとに切り替え） -->
+                    <div id="action-area" class="action-area">
+                        <!-- フェーズ1: 出題中（早押し / 答えを見る） -->
+                        <div id="phase-reading" class="phase-box">
+                            <button id="btn-buzz" class="primary-btn buzz-btn">✋ わかった！（答えを見る）</button>
+                        </div>
+
+                        <!-- フェーズ2: 答え表示＆自己採点 -->
+                        <div id="phase-answering" class="phase-box" style="display: none;">
+                            <div class="revealed-answer">
+                                <span class="answer-label">答え：</span>
+                                <span id="player-answer-text" class="answer-text"></span>
+                            </div>
+                            <p class="judge-prompt">あなたの解答は正解でしたか？</p>
+                            <div class="judge-buttons">
+                                <button id="btn-correct" class="judge-btn correct">⭕ 正解</button>
+                                <button id="btn-incorrect" class="judge-btn incorrect">❌ 不正解</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 結果画面（全問終了時） -->
+                <div id="result-card" class="player-card result-card" style="display: none;">
+                    <h2>🎉 クイズ終了！</h2>
+                    <div class="final-score">
+                        <p>最終成績: <strong id="final-correct">0</strong> / <strong id="final-total">84</strong> 問正解</p>
+                        <p class="final-rate">正答率: <strong id="final-accuracy">0.0%</strong></p>
+                    </div>
+                    <button id="btn-restart" class="primary-btn">もう一度プレイする</button>
+                </div>
+            </div>
         </div>
 
         <footer>
